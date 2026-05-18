@@ -1,0 +1,28 @@
+# Node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# Android build artifacts
+quiz-android/android/build/
+quiz-android/android/.gradle/
+quiz-android/android/app/build/
+quiz-android/android/capacitor-android/
+quiz-android/android/capacitor-cordova-android-plugins/
+quiz-android/android/.idea/
+*.class
+*.dex
+
+# Extracted PDF text (intermediate files)
+quiz-app/pdf_*.txt
+
+# Lecture PDFs (copyright material — not for public distribution)
+Material/
+
+# Claude Code settings (personal)
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

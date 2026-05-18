@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>歴代総理クイズ 〜法学・経済・雑学〜</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #252836;
+    --border: #2e3247;
+    --text: #e2e4ef;
+    --muted: #8890b0;
+    --accent: #7c6af7;
+    --accent2: #5b9bff;
+    --general-color: #4A9EFF;
+    --correct: #4caf7d;
+    --wrong: #e05c6a;
+    --cat-law: #a78bfa;
+    --cat-eco: #34d399;
+    --cat-int: #60a5fa;
+    --cat-tri: #fb923c;
+    --cat-review: #f472b6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+  }
+  h1 {
+    font-size: clamp(1.3rem, 4vw, 1.8rem);
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle { color: var(--muted); text-align: center; font-size: 0.85rem; margin-bottom: 24px; }
+  .screen { width: 100%; max-width: 680px; }
+
+  /* ===== TOP ===== */
+  .legend-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .legend-box span { color: var(--general-color); font-weight: 600; }
+  .section-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; }
+  .cat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .cat-btn {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 12px;
+    cursor: pointer;
+    transition: all .18s;
+    text-align: center;
+    color: var(--text);
+    position: relative;
+  }
+  .cat-btn:hover { border-color: var(--accent); background: var(--surface2); transform: translateY(-2px); }
+  .cat-btn.active { border-color: var(--accent); background: var(--surface2); }
+  .cat-btn .icon { font-size: 1.6rem; margin-bottom: 6px; }
+  .cat-btn .name { font-weight: 700; font-size: 1rem; }
+  .cat-btn .count { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .cat-btn[data-cat="法学"] .name { color: var(--cat-law); }
+  .cat-btn[data-cat="経済"] .name { color: var(--cat-eco); }
+  .cat-btn[data-cat="国際関係"] .name { color: var(--cat-int); }
+  .cat-btn[data-cat="おもろ雑学"] .name { color: var(--cat-tri); }
+  .cat-btn[data-cat="ランダム"] .name { color: var(--accent); }
+  .cat-btn[data-cat="復習"] .name { color: var(--cat-review); }
+  .review-badge {
+    position: absolute;
+    top: -6px; right: -6px;
+    background: var(--wrong);
+    color: white;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border-radius: 99px;
+    padding: 2px 7px;
+    line-height: 1.5;
+  }
+  .review-clear-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: all .15s;
+  }
+  .review-clear-btn:hover { border-color: var(--wrong); color: var(--wrong); }
+  .pm-section { margin-bottom: 20px; }
+  .pm-select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238890b0' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .pm-select option { background: var(--surface2); }
+  .start-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #5b50d0);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+    letter-spacing: .04em;
+  }
+  .start-btn:hover { opacity: .9; transform: translateY(-1px); }
+  .start-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+  /* ===== QUIZ ===== */
+  .quiz-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    gap: 8px;
+  }
+  .back-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .15s;
+    flex-shrink: 0;
+  }
+  .back-btn:hover { border-color: var(--accent); color: var(--text); }
+  .progress-bar-wrap { background: var(--surface); border-radius: 99px; height: 6px; flex: 1; }
+  .progress-bar-fill { background: linear-gradient(90deg, var(--accent), var(--accent2)); height: 6px; border-radius: 99px; transition: width .3s; }
+  .progress-text { font-size: 0.8rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .q-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .pm-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent2);
+  }
+  .cat-badge {
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+  .cat-badge.法学 { background: #2e1f5e; color: var(--cat-law); border: 1px solid #5b3fa8; }
+  .cat-badge.経済 { background: #103830; color: var(--cat-eco); border: 1px solid #2a7a5f; }
+  .cat-badge.国際関係 { background: #0f2845; color: var(--cat-int); border: 1px solid #2a5ba0; }
+  .cat-badge.おもろ雑学 { background: #3a1a0a; color: var(--cat-tri); border: 1px solid #8c4010; }
+  .question-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 20px;
+    margin-bottom: 20px;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    font-weight: 500;
+  }
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .choice-btn {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: left;
+    color: var(--text);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all .15s;
+    line-height: 1.5;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent); background: var(--surface2); }
+  .choice-btn.correct { border-color: var(--correct); background: rgba(76,175,125,.12); color: #a8f0c8; }
+  .choice-btn.wrong { border-color: var(--wrong); background: rgba(224,92,106,.12); color: #f9b4bb; }
+  .choice-btn.reveal { border-color: var(--correct); background: rgba(76,175,125,.08); }
+  .choice-btn:disabled { cursor: default; }
+  .explanation-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    line-height: 1.7;
+    display: none;
+  }
+  .explanation-box.show { display: block; }
+  .explanation-box.general { border-color: #1a3a6e; background: #0c1e3a; }
+  .explanation-box .exp-label { font-size: 0.75rem; font-weight: 700; letter-spacing: .08em; margin-bottom: 6px; }
+  .explanation-box.correct-exp .exp-label { color: var(--correct); }
+  .explanation-box.wrong-exp .exp-label { color: var(--wrong); }
+  .explanation-box .exp-text { color: var(--text); }
+  .explanation-box.general .exp-text { color: var(--general-color); }
+  .explanation-box .general-note { color: var(--general-color); font-size: 0.78rem; margin-top: 8px; opacity: .8; }
+  .explanation-box .wrong-saved { color: var(--cat-review); font-size: 0.78rem; margin-top: 8px; }
+  .next-btn {
+    width: 100%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    display: none;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:hover { border-color: var(--accent); }
+
+  /* ===== CONFIRM MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+  }
+  .modal-box h3 { font-size: 1.1rem; margin-bottom: 10px; }
+  .modal-box p { color: var(--muted); font-size: 0.88rem; margin-bottom: 24px; line-height: 1.6; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 2px solid var(--border);
+    transition: all .15s;
+  }
+  .modal-btn.cancel { background: var(--surface2); color: var(--text); }
+  .modal-btn.cancel:hover { border-color: var(--accent); }
+  .modal-btn.confirm { background: linear-gradient(135deg, var(--accent), #5b50d0); color: white; border-color: transparent; }
+  .modal-btn.confirm:hover { opacity: .9; }
+
+  /* ===== RESULT ===== */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 24px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .score-big { font-size: 3.5rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .score-label { color: var(--muted); font-size: 0.9rem; margin-top: 4px; margin-bottom: 24px; }
+  .cat-stats { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; text-align: left; }
+  .stat-row { display: flex; flex-direction: column; gap: 4px; }
+  .stat-label { font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .stat-bar-bg { background: var(--border); border-radius: 99px; height: 8px; }
+  .stat-bar-fill { border-radius: 99px; height: 8px; transition: width .5s .1s; }
+  .stat-row.法学 .stat-bar-fill { background: var(--cat-law); }
+  .stat-row.経済 .stat-bar-fill { background: var(--cat-eco); }
+  .stat-row.国際関係 .stat-bar-fill { background: var(--cat-int); }
+  .stat-row.おもろ雑学 .stat-bar-fill { background: var(--cat-tri); }
+  .stat-row.復習 .stat-bar-fill { background: var(--cat-review); }
+  .wrong-summary {
+    background: var(--surface);
+    border: 1px solid #3a1a2e;
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    font-size: 0.88rem;
+  }
+  .wrong-summary .ws-title { color: var(--cat-review); font-weight: 700; margin-bottom: 8px; font-size: 0.82rem; letter-spacing: .06em; }
+  .wrong-summary .ws-count { color: var(--muted); }
+  .result-btns { display: flex; flex-direction: column; gap: 10px; }
+  .retry-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #5b50d0);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .retry-btn:hover { opacity: .9; }
+  .review-start-btn {
+    width: 100%;
+    background: var(--surface);
+    border: 2px solid #5a1a3a;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--cat-review);
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .review-start-btn:hover { background: #1a0a14; }
+  .review-start-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  @media (max-width: 420px) {
+    .cat-grid { grid-template-columns: 1fr 1fr; }
+    .question-box { font-size: 0.97rem; padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>歴代総理クイズ</h1>
+<p class="subtitle">初代・伊藤博文 〜 第38代・小渕恵三</p>
+
+<!-- ===== CONFIRM MODAL ===== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal-box">
+    <h3>メニューに戻る</h3>
+    <p>問題を途中でやめます。<br>この問題のスコアは記録されません。</p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">続ける</button>
+      <button class="modal-btn confirm" onclick="confirmBack()">戻る</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOP ===== -->
+<div class="screen" id="screen-top">
+  <div class="legend-box">
+    <span>🔵 青文字</span> で表示される解説は PDF 資料外・一般知識による補足です
+  </div>
+
+  <div class="section-label">カテゴリを選ぶ</div>
+  <div class="cat-grid">
+    <div class="cat-btn" data-cat="おもろ雑学" onclick="selectCat(this)">
+      <div class="icon">😂</div>
+      <div class="name">おもろ雑学</div>
+      <div class="count" id="count-おもろ雑学"></div>
+    </div>
+    <div class="cat-btn" data-cat="経済" onclick="selectCat(this)">
+      <div class="icon">💹</div>
+      <div class="name">経済</div>
+      <div class="count" id="count-経済"></div>
+    </div>
+    <div class="cat-btn" data-cat="国際関係" onclick="selectCat(this)">
+      <div class="icon">🌏</div>
+      <div class="name">国際関係</div>
+      <div class="count" id="count-国際関係"></div>
+    </div>
+    <div class="cat-btn" data-cat="法学" onclick="selectCat(this)">
+      <div class="icon">⚖️</div>
+      <div class="name">法学</div>
+      <div class="count" id="count-法学"></div>
+    </div>
+    <div class="cat-btn" data-cat="ランダム" onclick="selectCat(this)">
+      <div class="icon">🎲</div>
+      <div class="name">ランダムミックス</div>
+      <div class="count" id="count-ランダム"></div>
+    </div>
+    <div class="cat-btn" data-cat="復習" id="review-btn" onclick="selectCat(this)">
+      <div class="icon">📝</div>
+      <div class="name">復習モード</div>
+      <div class="count" id="count-復習"></div>
+    </div>
+  </div>
+
+  <div class="pm-section">
+    <div class="section-label">総理でフィルター（任意）</div>
+    <select class="pm-select" id="pm-filter">
+      <option value="">すべての総理</option>
+    </select>
+  </div>
+
+  <button class="start-btn" id="start-btn" onclick="startQuiz()" disabled>カテゴリを選んでください</button>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div class="screen" id="screen-quiz" style="display:none">
+  <div class="quiz-topbar">
+    <button class="back-btn" onclick="askBack()">← メニュー</button>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+
+  <div class="q-header" id="q-header"></div>
+  <div class="question-box" id="q-text"></div>
+  <div class="choices" id="q-choices"></div>
+  <div class="explanation-box" id="q-explanation"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">次の問題 →</button>
+</div>
+
+<!-- ===== RESULT ===== -->
+<div class="screen" id="screen-result" style="display:none">
+  <div class="result-card">
+    <div class="score-big" id="result-score"></div>
+    <div class="score-label" id="result-label"></div>
+    <div class="cat-stats" id="cat-stats"></div>
+  </div>
+  <div class="wrong-summary" id="wrong-summary" style="display:none">
+    <div class="ws-title">📝 復習リスト</div>
+    <div class="ws-count" id="wrong-summary-text"></div>
+  </div>
+  <div class="result-btns">
+    <button class="review-start-btn" id="result-review-btn" onclick="startReviewFromResult()">間違えた問題を復習する</button>
+    <button class="retry-btn" onclick="backToTop()">トップに戻る</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let QUESTIONS = [];
+let queue = [];
+let current = 0;
+let score = 0;
+let catResults = {};
+let selectedCat = null;
+let wrongThisSession = []; // IDs wrong this session
+
+// ===== LOCALSTORAGE =====
+const STORAGE_KEY = 'quiz_wrong_ids';
+
+function getWrongIds() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  } catch { return []; }
+}
+function saveWrongId(id) {
+  const ids = getWrongIds();
+  if (!ids.includes(id)) { ids.push(id); localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); }
+}
+function removeWrongId(id) {
+  const ids = getWrongIds().filter(x => x !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+}
+function clearWrongIds() {
+  localStorage.removeItem(STORAGE_KEY);
+}
+function getWrongCount() { return getWrongIds().length; }
+
+// ===== INIT =====
+async function loadQuestions() {
+  try {
+    const r = await fetch('questions.json');
+    QUESTIONS = await r.json();
+  } catch(e) { QUESTIONS = []; }
+  initTop();
+}
+
+function initTop() {
+  const cats = ['おもろ雑学','経済','国際関係','法学','ランダム'];
+  cats.forEach(c => {
+    const el = document.getElementById('count-' + c);
+    if (!el) return;
+    if (c === 'ランダム') el.textContent = QUESTIONS.length + '問';
+    else el.textContent = QUESTIONS.filter(q => q.category === c).length + '問';
+  });
+  updateReviewBtn();
+
+  const pms = [...new Set(QUESTIONS.map(q => q.pm).filter(p => p && p !== '複数'))].sort();
+  const sel = document.getElementById('pm-filter');
+  sel.innerHTML = '<option value="">すべての総理</option>';
+  pms.forEach(pm => {
+    const opt = document.createElement('option');
+    opt.value = pm; opt.textContent = pm;
+    sel.appendChild(opt);
+  });
+}
+
+function updateReviewBtn() {
+  const cnt = getWrongCount();
+  const el = document.getElementById('count-復習');
+  const btn = document.getElementById('review-btn');
+  // remove old badge
+  const old = btn.querySelector('.review-badge');
+  if (old) old.remove();
+  const old2 = btn.querySelector('.review-clear-btn');
+  if (old2) old2.remove();
+
+  if (cnt === 0) {
+    el.textContent = '間違いなし';
+    btn.style.opacity = '0.45';
+    btn.style.pointerEvents = 'none';
+  } else {
+    el.textContent = cnt + '問蓄積中';
+    btn.style.opacity = '';
+    btn.style.pointerEvents = '';
+    const badge = document.createElement('span');
+    badge.className = 'review-badge';
+    badge.textContent = cnt;
+    btn.appendChild(badge);
+    const clr = document.createElement('button');
+    clr.className = 'review-clear-btn';
+    clr.textContent = 'リストをリセット';
+    clr.onclick = (e) => { e.stopPropagation(); clearWrongIds(); updateReviewBtn(); };
+    btn.appendChild(clr);
+  }
+}
+
+// ===== CAT SELECT =====
+function selectCat(el) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedCat = el.dataset.cat;
+  const btn = document.getElementById('start-btn');
+  btn.textContent = '▶ スタート！';
+  btn.disabled = false;
+}
+
+// ===== START =====
+function startQuiz() {
+  const pmFilter = document.getElementById('pm-filter').value;
+  let pool;
+
+  if (selectedCat === '復習') {
+    const wrongIds = getWrongIds();
+    pool = QUESTIONS.filter(q => wrongIds.includes(q.id));
+  } else if (selectedCat === 'ランダム') {
+    pool = [...QUESTIONS];
+  } else {
+    pool = QUESTIONS.filter(q => q.category === selectedCat);
+  }
+
+  if (pmFilter) pool = pool.filter(q => q.pm === pmFilter);
+  if (pool.length === 0) { alert('該当する問題がありません'); return; }
+
+  queue = shuffle(pool).slice(0, Math.min(pool.length, 15));
+  current = 0; score = 0; catResults = {}; wrongThisSession = [];
+
+  document.getElementById('screen-top').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'block';
+  showQuestion();
+}
+
+// ===== QUIZ =====
+function showQuestion() {
+  const q = queue[current];
+  const total = queue.length;
+  const pct = (current / total) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = `${current + 1} / ${total}`;
+
+  const header = document.getElementById('q-header');
+  header.innerHTML = '';
+  if (q.pm && q.pm !== '複数') {
+    const pmb = document.createElement('span');
+    pmb.className = 'pm-badge';
+    pmb.textContent = q.pm;
+    header.appendChild(pmb);
+  }
+  const cb = document.createElement('span');
+  cb.className = 'cat-badge ' + q.category;
+  cb.textContent = selectedCat === '復習' ? '復習' : q.category;
+  header.appendChild(cb);
+
+  document.getElementById('q-text').textContent = q.question;
+
+  const choicesEl = document.getElementById('q-choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = c;
+    btn.onclick = () => answer(i, q);
+    choicesEl.appendChild(btn);
+  });
+
+  const expEl = document.getElementById('q-explanation');
+  expEl.className = 'explanation-box';
+  expEl.innerHTML = '';
+
+  const nextBtn = document.getElementById('next-btn');
+  nextBtn.className = 'next-btn';
+  nextBtn.textContent = current + 1 < queue.length ? '次の問題 →' : '結果を見る';
+}
+
+function answer(idx, q) {
+  const btns = document.querySelectorAll('.choice-btn');
+  btns.forEach(b => b.disabled = true);
+  const correct = idx === q.answer;
+
+  btns[idx].classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) btns[q.answer].classList.add('reveal');
+
+  if (!catResults[q.category]) catResults[q.category] = { correct: 0, total: 0 };
+  catResults[q.category].total++;
+  if (correct) {
+    score++;
+    catResults[q.category].correct++;
+    // 復習モードで正解したら復習リストから除外
+    if (selectedCat === '復習') removeWrongId(q.id);
+  } else {
+    // 不正解 → 復習リストに追加
+    saveWrongId(q.id);
+    wrongThisSession.push(q.id);
+  }
+
+  const expEl = document.getElementById('q-explanation');
+  const isGeneral = q.source === 'general';
+  expEl.className = 'explanation-box show' + (isGeneral ? ' general' : '') + (correct ? ' correct-exp' : ' wrong-exp');
+
+  const label = document.createElement('div');
+  label.className = 'exp-label';
+  label.textContent = correct ? '✓ 正解！' : '✗ 不正解';
+  expEl.appendChild(label);
+
+  const txt = document.createElement('div');
+  txt.className = 'exp-text';
+  txt.textContent = q.explanation;
+  expEl.appendChild(txt);
+
+  if (isGeneral) {
+    const note = document.createElement('div');
+    note.className = 'general-note';
+    note.textContent = '※一般資料';
+    expEl.appendChild(note);
+  }
+  if (!correct) {
+    const saved = document.createElement('div');
+    saved.className = 'wrong-saved';
+    saved.textContent = '📝 復習リストに追加しました';
+    expEl.appendChild(saved);
+  } else if (correct && selectedCat === '復習') {
+    const removed = document.createElement('div');
+    removed.className = 'wrong-saved';
+    removed.style.color = 'var(--correct)';
+    removed.textContent = '✓ 復習リストから削除しました';
+    expEl.appendChild(removed);
+  }
+
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= queue.length) showResult();
+  else showQuestion();
+}
+
+// ===== BACK / MODAL =====
+function askBack() {
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+function confirmBack() {
+  closeModal();
+  document.getElementById('screen-quiz').style.display = 'none';
+  document.getElementById('screen-top').style.display = 'block';
+  updateReviewBtn();
+  // deselect category
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  selectedCat = null;
+  const startBtn = document.getElementById('start-btn');
+  startBtn.textContent = 'カテゴリを選んでください';
+  startBtn.disabled = true;
+  document.getElementById('pm-filter').value = '';
+}
+
+// ===== RESULT =====
+function showResult() {
+  document.getElementById('screen-quiz').style.display = 'none';
+  document.getElementById('screen-result').style.display = 'block';
+
+  const total = queue.length;
+  document.getElementById('result-score').textContent = `${score} / ${total}`;
+
+  const pct = Math.round(score / total * 100);
+  let msg = '';
+  if (pct === 100) msg = '完璧！総理大臣になれる実力 (笑)';
+  else if (pct >= 80) msg = '優秀！歴史に詳しいですね';
+  else if (pct >= 60) msg = 'まずまず。あと一歩！';
+  else if (pct >= 40) msg = 'もう少し。総理の功績を調べよう';
+  else msg = '…次は頑張ろう！(苦笑)';
+  document.getElementById('result-label').textContent = `正答率 ${pct}%｜${msg}`;
+
+  const statsEl = document.getElementById('cat-stats');
+  statsEl.innerHTML = '';
+  Object.entries(catResults).forEach(([cat, val]) => {
+    const p = val.total > 0 ? Math.round(val.correct / val.total * 100) : 0;
+    statsEl.innerHTML += `
+      <div class="stat-row ${cat}">
+        <div class="stat-label"><span>${cat}</span><span>${val.correct}/${val.total}問 (${p}%)</span></div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${p}%"></div></div>
+      </div>`;
+  });
+
+  // 復習サマリー
+  const totalWrong = getWrongCount();
+  const sumEl = document.getElementById('wrong-summary');
+  const sumText = document.getElementById('wrong-summary-text');
+  const reviewBtn = document.getElementById('result-review-btn');
+
+  if (wrongThisSession.length > 0 || totalWrong > 0) {
+    sumEl.style.display = 'block';
+    const parts = [];
+    if (wrongThisSession.length > 0) parts.push(`今回 ${wrongThisSession.length} 問間違えました`);
+    parts.push(`復習リストに ${totalWrong} 問蓄積中`);
+    sumText.textContent = parts.join(' / ');
+  } else {
+    sumEl.style.display = 'none';
+  }
+
+  reviewBtn.disabled = totalWrong === 0;
+}
+
+function startReviewFromResult() {
+  document.getElementById('screen-result').style.display = 'none';
+  selectedCat = '復習';
+  const wrongIds = getWrongIds();
+  const pool = QUESTIONS.filter(q => wrongIds.includes(q.id));
+  if (pool.length === 0) { alert('復習リストが空です'); backToTop(); return; }
+  queue = shuffle(pool).slice(0, Math.min(pool.length, 15));
+  current = 0; score = 0; catResults = {}; wrongThisSession = [];
+  document.getElementById('screen-quiz').style.display = 'block';
+  showQuestion();
+}
+
+function backToTop() {
+  document.getElementById('screen-result').style.display = 'none';
+  document.getElementById('screen-top').style.display = 'block';
+  selectedCat = null;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('start-btn');
+  btn.textContent = 'カテゴリを選んでください';
+  btn.disabled = true;
+  document.getElementById('pm-filter').value = '';
+  updateReviewBtn();
+}
+
+// ===== UTIL =====
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+loadQuestions();
+</script>
+</body>
+</html>
